@@ -353,7 +353,9 @@ class Scenario:
         """Turn a numpy array into a list of scenarios.
 
         Args:
-           experiments: Array containing the parameters for the scenarios.
+           experiments: Array containing the parameters for the scenarios. A
+               one-dimensional array is read as a single-parameter sweep, with
+               one scenario per value, and requires exactly one parameter name.
            parameter_names: the names of the parameters
            rng: Seed for the random number generator. Accepts any value accepted by
                numpy.random.default_rng(). The same value is passed to every scenario,
@@ -367,6 +369,21 @@ class Scenario:
            a list of scenario instances
 
         """
+        experiments = np.asarray(experiments)
+
+        if experiments.ndim == 1:
+            # a one-dimensional array is a single-parameter sweep: one row per value
+            if len(parameter_names) != 1:
+                raise ValueError(
+                    "A one-dimensional array can only be used with a single parameter name."
+                )
+            experiments = experiments.reshape(-1, 1)
+        elif experiments.ndim != 2:
+            raise ValueError(
+                "The experiments array must be one- or two-dimensional, "
+                f"not {experiments.ndim}-dimensional."
+            )
+
         if len(parameter_names) != experiments.shape[1]:
             raise ValueError(
                 "The number of parameter names does not match the number of columns in the numpy array."

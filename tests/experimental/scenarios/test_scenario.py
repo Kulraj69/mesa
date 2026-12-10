@@ -352,6 +352,31 @@ def test_scenario_from():
         Scenario.from_ndarray(samples, parameter_names=[], rng=42)
 
 
+def test_from_ndarray_1d():
+    """Test that a 1D array is read as a single-parameter sweep."""
+    values = np.linspace(0.1, 0.9, 5)
+
+    scenarios = Scenario.from_ndarray(values, ["density"], rng=42)
+    assert len(scenarios) == len(values)
+    assert [s.density for s in scenarios] == pytest.approx(list(values))
+    assert [s.scenario_id for s in scenarios] == list(range(len(values)))
+
+    # replications work the same way as for a 2D array
+    replicated = Scenario.from_ndarray(values, ["density"], rng=42, replications=3)
+    assert len(replicated) == len(values) * 3
+    assert replicated[0].density == pytest.approx(values[0])
+    assert replicated[-1].density == pytest.approx(values[-1])
+    assert [s.replication_id for s in replicated[0:3]] == [0, 1, 2]
+
+    # a 1D array with more than one parameter name is ambiguous
+    with pytest.raises(ValueError, match="one-dimensional"):
+        Scenario.from_ndarray(values, ["density", "radius"], rng=42)
+
+    # other non-2D arrays raise ValueError instead of IndexError
+    with pytest.raises(ValueError, match="one- or two-dimensional"):
+        Scenario.from_ndarray(np.zeros((2, 2, 2)), ["a", "b"], rng=42)
+
+
 def test_rescale_basic():
     """Test basic rescaling from unit interval to parameter ranges."""
     samples = np.array([[0.0, 0.5, 1.0], [0.25, 0.75, 0.5]])
