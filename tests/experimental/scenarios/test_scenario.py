@@ -512,6 +512,29 @@ def test_spawn_replications_invalid_count():
     assert child.seed_sequence.spawn_key == (2,)
 
 
+def test_spawn_replications_validates_count():
+    """The count is validated by Mesa, not by numpy's version-specific errors."""
+    parent = Scenario(rng=42)
+
+    # numpy integers are accepted
+    assert len(parent.spawn_replications(np.int64(2))) == 2
+
+    # an empty batch is allowed and creates nothing
+    assert parent.spawn_replications(0) == []
+
+    # a negative count raises ValueError, never numpy's OverflowError
+    with pytest.raises(ValueError, match="non-negative"):
+        parent.spawn_replications(-1)
+
+    # a non-integer raises TypeError naming the argument
+    with pytest.raises(TypeError, match="must be an integer"):
+        parent.spawn_replications(2.0)
+
+    # rejected calls do not consume replication ids
+    child = parent.spawn_replications(1)[0]
+    assert child.replication_id == 2
+
+
 def test_spawn_replications_after_pickle():
     """A restored parent continues both replication ids and child seeds."""
     seed = np.random.SeedSequence(42)

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import operator
 import warnings
 from collections import defaultdict
 from functools import partial
@@ -278,11 +279,25 @@ class Scenario:
         is called has replication_id == PARENT_REPLICATION_ID. If this assumption does not hold, a user warning is issued.
 
         Args:
-            n: Number of replications to create.
+            n: Number of replications to create. Must be a non-negative integer.
 
         Returns:
             A list of n Scenario instances with consecutive replication ids.
+
+        Raises:
+            TypeError: If n is not an integer.
+            ValueError: If n is negative.
         """
+        # Validate here instead of relying on numpy: SeedSequence.spawn raises
+        # different errors for a negative n depending on the numpy version
+        # (ValueError on 2.5, OverflowError on 2.4).
+        try:
+            n = operator.index(n)
+        except TypeError:
+            raise TypeError(f"n must be an integer, got {type(n).__name__}") from None
+        if n < 0:
+            raise ValueError(f"n must be non-negative, got {n}")
+
         child_seeds = self.seed_sequence.spawn(n)
         if self.replication_id != PARENT_REPLICATION_ID:
             warnings.warn(
