@@ -355,7 +355,8 @@ class Scenario:
         """Turn a numpy array into a list of scenarios.
 
         Args:
-           experiments: Array containing the parameters for the scenarios.
+           experiments: Array containing the parameters for the scenarios. A 1D array is
+               accepted when there is a single parameter, and is read as one column.
            parameter_names: the names of the parameters
            rng: Seed for the random number generator. Accepts any value accepted by
                numpy.random.default_rng(). The same value is passed to every scenario,
@@ -369,6 +370,16 @@ class Scenario:
            a list of scenario instances
 
         """
+        if experiments.ndim == 1:
+            if len(parameter_names) != 1:
+                raise ValueError("A 1D numpy array needs exactly one parameter name.")
+            experiments = experiments.reshape(-1, 1)
+        elif experiments.ndim != 2:
+            raise ValueError(
+                "The numpy array with the experiments must be 1D or 2D, "
+                f"but it has {experiments.ndim} dimensions."
+            )
+
         if len(parameter_names) != experiments.shape[1]:
             raise ValueError(
                 "The number of parameter names does not match the number of columns in the numpy array."

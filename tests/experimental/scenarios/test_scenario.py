@@ -352,6 +352,36 @@ def test_scenario_from():
         Scenario.from_ndarray(samples, parameter_names=[], rng=42)
 
 
+def test_from_ndarray_accepts_1d_array_for_single_parameter():
+    """A 1D array with a single parameter name is one column of experiments."""
+    samples = np.linspace(0.1, 0.9, 5)
+
+    scenarios = Scenario.from_ndarray(samples, parameter_names=["density"], rng=42)
+
+    assert len(scenarios) == 5
+    assert [scenario.density for scenario in scenarios] == list(samples)
+    assert [scenario.scenario_id for scenario in scenarios] == list(range(5))
+
+    replications = Scenario.from_ndarray(
+        samples, parameter_names=["density"], rng=42, replications=2
+    )
+    assert len(replications) == 10
+
+
+def test_from_ndarray_rejects_1d_array_with_multiple_parameter_names():
+    """A 1D array cannot carry more than one parameter."""
+    with pytest.raises(ValueError, match="exactly one parameter name"):
+        Scenario.from_ndarray(np.arange(5), parameter_names=["a", "b"], rng=42)
+
+
+def test_from_ndarray_rejects_array_with_more_than_two_dimensions():
+    """3D arrays are not a valid experiment design."""
+    with pytest.raises(ValueError, match="must be 1D or 2D"):
+        Scenario.from_ndarray(
+            np.zeros((2, 3, 4)), parameter_names=["a", "b", "c"], rng=42
+        )
+
+
 def test_rescale_basic():
     """Test basic rescaling from unit interval to parameter ranges."""
     samples = np.array([[0.0, 0.5, 1.0], [0.25, 0.75, 0.5]])
